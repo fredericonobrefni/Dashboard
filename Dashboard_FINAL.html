@@ -1,0 +1,402 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard Financeiro - Giardini Residenza</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background-color: #f3f4f6; }
+        .card { background: white; border-radius: 8px; box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1); padding: 20px; margin-bottom: 20px; }
+        .logo-corner { position: absolute; top: 15px; right: 20px; height: 60px; z-index: 50; }
+        .filter-btn { transition: all 0.2s; }
+        .filter-btn.active { background-color: #3b82f6; color: white; border-color: #3b82f6; }
+        .filter-btn.inactive { background-color: #e5e7eb; color: #374151; border-color: #d1d5db; }
+    </style>
+</head>
+<body class="p-6">
+
+    <img src="https://i.imgur.com/sJsIBPL.png" alt="Logo FNI" class="logo-corner">
+
+    <div class="max-w-7xl mx-auto">
+        
+        <div class="mb-8 mt-4">
+            <h1 class="text-3xl font-bold text-gray-800">Dashboard Financeiro</h1>
+            <p class="text-gray-600">Giardini Residenza - Abril a Novembro 2025</p>
+        </div>
+
+        <div class="card">
+            <div class="mb-6 border-b pb-6">
+                <div class="flex justify-between items-center mb-2">
+                    <h3 class="font-bold text-gray-700">Filtrar por Mês:</h3>
+                    <div class="space-x-2">
+                        <button onclick="toggleAll('months', true)" class="text-xs text-blue-600 hover:underline">Marcar Todos</button>
+                        <button onclick="toggleAll('months', false)" class="text-xs text-red-600 hover:underline">Desmarcar Todos</button>
+                    </div>
+                </div>
+                <div class="flex flex-wrap gap-2" id="month-filters">
+                    </div>
+            </div>
+
+            <div>
+                <div class="flex justify-between items-center mb-2">
+                    <h3 class="font-bold text-gray-700">Filtrar por Grupo de Despesa:</h3>
+                    <div class="space-x-2">
+                        <button onclick="toggleAll('groups', true)" class="text-xs text-blue-600 hover:underline">Marcar Todos</button>
+                        <button onclick="toggleAll('groups', false)" class="text-xs text-red-600 hover:underline">Desmarcar Todos</button>
+                    </div>
+                </div>
+                <div class="flex flex-wrap gap-2" id="group-filters">
+                    </div>
+            </div>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-6">
+            <div class="card bg-green-50 border-l-4 border-green-500">
+                <h4 class="text-sm font-bold text-green-700 uppercase">Receita Total</h4>
+                <p class="text-2xl font-bold text-gray-800" id="kpi-receita">R$ 0,00</p>
+            </div>
+            <div class="card bg-red-50 border-l-4 border-red-500">
+                <h4 class="text-sm font-bold text-red-700 uppercase">Despesa Total</h4>
+                <p class="text-2xl font-bold text-gray-800" id="kpi-despesa">R$ 0,00</p>
+            </div>
+            <div class="card bg-yellow-50 border-l-4 border-yellow-500">
+                <h4 class="text-sm font-bold text-yellow-700 uppercase">Resultado (Rec - Desp)</h4>
+                <p class="text-2xl font-bold text-gray-800" id="kpi-resultado">R$ 0,00</p>
+            </div>
+            <div class="card bg-blue-50 border-l-4 border-blue-500">
+                <h4 class="text-sm font-bold text-blue-700 uppercase">Saldo em Caixa (Atual)</h4>
+                <p class="text-2xl font-bold text-gray-800" id="kpi-saldo">R$ 0,00</p>
+            </div>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+            
+            <div class="card relative">
+                <div class="flex justify-between items-center mb-4">
+                    <h3 class="font-bold text-gray-700">Receitas vs Despesas (+ Resultado)</h3>
+                    <button onclick="downloadChart('chartMain')" class="text-xs bg-gray-200 hover:bg-gray-300 px-3 py-1 rounded">📸 Exportar</button>
+                </div>
+                <canvas id="chartMain"></canvas>
+            </div>
+
+            <div class="card relative">
+                <div class="flex justify-between items-center mb-4">
+                    <h3 class="font-bold text-gray-700">Composição das Despesas</h3>
+                    <button onclick="downloadChart('chartPie')" class="text-xs bg-gray-200 hover:bg-gray-300 px-3 py-1 rounded">📸 Exportar</button>
+                </div>
+                <div class="h-96 flex justify-center">
+                    <canvas id="chartPie"></canvas>
+                </div>
+            </div>
+
+            <div class="card relative col-span-1 lg:col-span-2">
+                <div class="flex justify-between items-center mb-4">
+                    <h3 class="font-bold text-gray-700">Detalhamento das Despesas por Categoria</h3>
+                    <button onclick="downloadChart('chartStacked')" class="text-xs bg-gray-200 hover:bg-gray-300 px-3 py-1 rounded">📸 Exportar</button>
+                </div>
+                <canvas id="chartStacked" height="100"></canvas>
+            </div>
+
+            <div class="card relative col-span-1 lg:col-span-2">
+                <div class="flex justify-between items-center mb-4">
+                    <h3 class="font-bold text-gray-700">Evolução do Saldo em Caixa</h3>
+                    <button onclick="downloadChart('chartSaldo')" class="text-xs bg-gray-200 hover:bg-gray-300 px-3 py-1 rounded">📸 Exportar</button>
+                </div>
+                <canvas id="chartSaldo" height="80"></canvas>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // --- DADOS INSERIDOS ---
+        const rawData = {
+            "months": ["Abr/2025", "Mai/2025", "Jun/2025", "Jul/2025", "Ago/2025", "Set/2025", "Out/2025", "Nov/2025"],
+            "receitas": [36503.24, 56333.25, 39192.21, 49916.72, 42890.74, 47954.07, 46930.72, 44529.28],
+            "saldo": [31727.51, 42503.08, 31416.55, 37703.29, 34997.85, 39062.73, 41561.96, 39478.38],
+            "despesas": {
+                "Pessoal": [27346.11, 25698.98, 27969.12, 27840.85, 27847.25, 27853.05, 27859.51, 27180.11],
+                "Manutenção": [15642.97, 13218.0, 14559.74, 7807.14, 8945.59, 7403.76, 7608.47, 7519.39],
+                "Concessionárias": [1552.91, 1448.66, 1558.54, 1489.38, 1695.94, 1329.25, 1312.07, 1270.46],
+                "Administrativas": [2952.48, 5047.56, 6017.08, 6368.05, 6973.96, 6070.85, 7527.6, 9177.8],
+                "Bancárias/Outros": [147.46, 144.48, 174.26, 124.56, 133.44, 109.0, 123.84, 1465.1]
+            }
+        };
+        
+        // --- GERENCIAMENTO DE ESTADO ---
+        let activeMonths = Array(rawData.months.length).fill(true);
+        let activeGroups = {
+            'Pessoal': true,
+            'Manutenção': true,
+            'Concessionárias': true,
+            'Administrativas': true,
+            'Bancárias/Outros': true
+        };
+        const groupColors = {
+            'Pessoal': '#3b82f6', // Azul
+            'Manutenção': '#f59e0b', // Amarelo
+            'Concessionárias': '#8b5cf6', // Roxo
+            'Administrativas': '#10b981', // Verde
+            'Bancárias/Outros': '#6b7280' // Cinza
+        };
+
+        // --- INSTÂNCIAS DOS GRÁFICOS ---
+        let chartMain, chartPie, chartStacked, chartSaldo;
+
+        // --- INICIALIZAÇÃO ---
+        window.onload = function() {
+            initFilters();
+            renderCharts();
+        };
+
+        // --- LÓGICA ---
+        function formatCurrency(value) {
+            return value.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+        }
+
+        function initFilters() {
+            // Renderizar Botões de Meses
+            const monthContainer = document.getElementById('month-filters');
+            rawData.months.forEach((m, idx) => {
+                const btn = document.createElement('button');
+                btn.className = 'filter-btn active border px-3 py-1 rounded text-sm font-medium';
+                btn.innerText = m.split('/')[0]; // Mostrar apenas o nome do mês
+                btn.onclick = () => toggleMonth(idx, btn);
+                btn.id = 'btn-month-' + idx;
+                monthContainer.appendChild(btn);
+            });
+
+            // Renderizar Botões de Grupo
+            const groupContainer = document.getElementById('group-filters');
+            Object.keys(activeGroups).forEach(grp => {
+                const btn = document.createElement('button');
+                btn.className = 'filter-btn active border px-3 py-1 rounded text-sm font-medium border-l-4';
+                btn.style.borderLeftColor = groupColors[grp];
+                btn.innerText = grp;
+                btn.onclick = () => toggleGroup(grp, btn);
+                btn.id = 'btn-group-' + grp;
+                groupContainer.appendChild(btn);
+            });
+        }
+
+        function toggleMonth(idx, btn) {
+            activeMonths[idx] = !activeMonths[idx];
+            updateBtnStyle(btn, activeMonths[idx]);
+            updateCharts();
+        }
+
+        function toggleGroup(grp, btn) {
+            activeGroups[grp] = !activeGroups[grp];
+            updateBtnStyle(btn, activeGroups[grp]);
+            updateCharts();
+        }
+
+        function toggleAll(type, state) {
+            if (type === 'months') {
+                activeMonths = activeMonths.map(() => state);
+                rawData.months.forEach((_, idx) => {
+                    updateBtnStyle(document.getElementById('btn-month-'+idx), state);
+                });
+            } else {
+                Object.keys(activeGroups).forEach(k => activeGroups[k] = state);
+                Object.keys(activeGroups).forEach(grp => {
+                    updateBtnStyle(document.getElementById('btn-group-'+grp), state);
+                });
+            }
+            updateCharts();
+        }
+
+        function updateBtnStyle(btn, isActive) {
+            if (isActive) {
+                btn.classList.remove('inactive');
+                btn.classList.add('active');
+            } else {
+                btn.classList.remove('active');
+                btn.classList.add('inactive');
+            }
+        }
+
+        function getFilteredData() {
+            // Filtrar Dados baseados em Mês & Grupo
+            const labels = [];
+            const receitaData = [];
+            const despesaTotalData = [];
+            const saldoData = [];
+            const resultadoLiquidoData = []; // Para a linha do gráfico
+            
+            // Dados Empilhados
+            const stackedData = {};
+            Object.keys(activeGroups).forEach(g => stackedData[g] = []);
+
+            let totalReceitaKPI = 0;
+            let totalDespesaKPI = 0;
+
+            rawData.months.forEach((m, idx) => {
+                if (activeMonths[idx]) {
+                    labels.push(m);
+                    receitaData.push(rawData.receitas[idx]);
+                    saldoData.push(rawData.saldo[idx]);
+                    
+                    totalReceitaKPI += rawData.receitas[idx];
+                    
+                    // Calcular despesas dinâmicas baseadas nos grupos ativos
+                    let monthlyExpenseSum = 0;
+                    Object.keys(activeGroups).forEach(grp => {
+                        const val = activeGroups[grp] ? rawData.despesas[grp][idx] : 0;
+                        stackedData[grp].push(val);
+                        monthlyExpenseSum += val;
+                    });
+                    
+                    despesaTotalData.push(monthlyExpenseSum);
+                    totalDespesaKPI += monthlyExpenseSum;
+
+                    // Calcula resultado do mês (Linha do gráfico)
+                    resultadoLiquidoData.push(rawData.receitas[idx] - monthlyExpenseSum);
+                }
+            });
+            
+            // Atualizar KPIs
+            document.getElementById('kpi-receita').innerText = formatCurrency(totalReceitaKPI);
+            document.getElementById('kpi-despesa').innerText = formatCurrency(totalDespesaKPI);
+            
+            // Novo KPI: Resultado
+            const resultadoPeriodo = totalReceitaKPI - totalDespesaKPI;
+            const elResultado = document.getElementById('kpi-resultado');
+            elResultado.innerText = formatCurrency(resultadoPeriodo);
+            // Muda cor do texto se negativo
+            elResultado.className = resultadoPeriodo >= 0 
+                ? "text-2xl font-bold text-gray-800" 
+                : "text-2xl font-bold text-red-600";
+            
+            // Para o KPI de saldo, mostra o saldo atual (último mês visível)
+            const visibleSaldo = saldoData.length > 0 ? saldoData[saldoData.length - 1] : 0;
+            document.getElementById('kpi-saldo').innerText = formatCurrency(visibleSaldo);
+
+            return { labels, receitaData, despesaTotalData, saldoData, stackedData, resultadoLiquidoData };
+        }
+
+        function renderCharts() {
+            const data = getFilteredData();
+
+            // Destruir gráficos antigos se existirem
+            if(chartMain) chartMain.destroy();
+            if(chartPie) chartPie.destroy();
+            if(chartStacked) chartStacked.destroy();
+            if(chartSaldo) chartSaldo.destroy();
+
+            // 1. Gráfico Principal (Barras + Linha de Resultado)
+            const ctxMain = document.getElementById('chartMain').getContext('2d');
+            chartMain = new Chart(ctxMain, {
+                type: 'bar',
+                data: {
+                    labels: data.labels,
+                    datasets: [
+                        { 
+                            label: 'Resultado Líquido (Linha)', 
+                            data: data.resultadoLiquidoData, 
+                            type: 'line',
+                            borderColor: '#374151', // Cor escura para contraste
+                            borderWidth: 2,
+                            pointBackgroundColor: '#374151',
+                            fill: false,
+                            tension: 0.1,
+                            order: 1 // Garante que a linha fique por cima
+                        },
+                        { 
+                            label: 'Receitas', 
+                            data: data.receitaData, 
+                            backgroundColor: '#10b981', 
+                            borderRadius: 4,
+                            order: 2
+                        },
+                        { 
+                            label: 'Despesas (Filtradas)', 
+                            data: data.despesaTotalData, 
+                            backgroundColor: '#ef4444', 
+                            borderRadius: 4,
+                            order: 3
+                        }
+                    ]
+                },
+                options: { responsive: true, interaction: { mode: 'index', intersect: false } }
+            });
+
+            // 2. Gráfico de Pizza (Agregado)
+            const ctxPie = document.getElementById('chartPie').getContext('2d');
+            const pieLabels = Object.keys(activeGroups).filter(k => activeGroups[k]);
+            const pieValues = pieLabels.map(k => {
+                return rawData.despesas[k].reduce((acc, curr, idx) => activeMonths[idx] ? acc + curr : acc, 0);
+            });
+            
+            chartPie = new Chart(ctxPie, {
+                type: 'doughnut',
+                data: {
+                    labels: pieLabels,
+                    datasets: [{
+                        data: pieValues,
+                        backgroundColor: pieLabels.map(l => groupColors[l])
+                    }]
+                },
+                options: { 
+                    responsive: true,
+                    maintainAspectRatio: false, // Permite crescer na div maior
+                    plugins: { legend: { position: 'right' } } 
+                }
+            });
+
+            // 3. Gráfico Empilhado
+            const ctxStacked = document.getElementById('chartStacked').getContext('2d');
+            const stackedDatasets = Object.keys(activeGroups).map(grp => ({
+                label: grp,
+                data: data.stackedData[grp],
+                backgroundColor: groupColors[grp],
+                hidden: !activeGroups[grp]
+            })).filter(ds => activeGroups[ds.label]);
+
+            chartStacked = new Chart(ctxStacked, {
+                type: 'bar',
+                data: {
+                    labels: data.labels,
+                    datasets: stackedDatasets
+                },
+                options: {
+                    responsive: true,
+                    scales: { x: { stacked: true }, y: { stacked: true } }
+                }
+            });
+
+            // 4. Gráfico de Saldo (Linha)
+            const ctxSaldo = document.getElementById('chartSaldo').getContext('2d');
+            chartSaldo = new Chart(ctxSaldo, {
+                type: 'line',
+                data: {
+                    labels: data.labels,
+                    datasets: [{
+                        label: 'Saldo Final',
+                        data: data.saldoData,
+                        borderColor: '#1e293b',
+                        backgroundColor: 'rgba(30, 41, 59, 0.1)',
+                        fill: true,
+                        tension: 0.3
+                    }]
+                },
+                options: { responsive: true }
+            });
+        }
+
+        function updateCharts() {
+            // Re-renderização lida com a lógica de atualização
+            renderCharts();
+        }
+
+        function downloadChart(canvasId) {
+            const canvas = document.getElementById(canvasId);
+            const link = document.createElement('a');
+            link.download = canvasId + '.png';
+            link.href = canvas.toDataURL('image/png');
+            link.click();
+        }
+    </script>
+</body>
+</html>
